@@ -8,34 +8,33 @@ import java.util.List;
 
 public class UserServiceImpl implements UserService {
 
-    private final UserRepository repository;
+    private final UserRepository userRepository;
 
-    public UserServiceImpl(UserRepository repository) {
-        this.repository = repository;
+    public UserServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Override
     public User findById(long id) {
-        return repository.findById(id)
-                .orElseThrow(() ->
-                        new UserNotFoundException("User not found."));
+        return userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found."));
     }
 
     @Override
     public List<User> findAll() {
-        return repository.findAll();
+        return userRepository.findAll();
     }
 
     @Override
     public void update(User user) {
         findById(user.getId());
-        repository.update(user);
+        userRepository.update(user);
     }
 
     @Override
     public void deactivate(long id) {
         User user = findById(id);
         user.setActive(false);
-        repository.update(user);
+        userRepository.update(user);
     }
 }

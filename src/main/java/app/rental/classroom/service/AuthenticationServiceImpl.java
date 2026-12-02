@@ -8,15 +8,15 @@ import app.rental.classroom.util.PasswordUtil;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
 
-    private final UserRepository users;
+    private final UserRepository userRepository;
 
-    public AuthenticationServiceImpl(UserRepository users) {
-        this.users = users;
+    public AuthenticationServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Override
     public User login(String username, String password) {
-        User user = users.findByUsername(username)
+        User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new AuthenticationException("Invalid credentials."));
 
@@ -30,7 +30,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public void registerAdmin(String username, String password) {
-        if (users.findByUsername(username).isPresent()) {
+        if (userRepository.findByUsername(username).isPresent()) {
             throw new IllegalArgumentException("Username already exists.");
         }
 
@@ -39,7 +39,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     "Password must contain at least 8 characters.");
         }
 
-        users.save(new User(
+        userRepository.save(new User(
                 0,
                 username,
                 PasswordUtil.hash(password),

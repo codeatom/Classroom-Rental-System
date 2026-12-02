@@ -11,20 +11,18 @@ import java.util.List;
 
 public class CustomerServiceImpl implements CustomerService {
 
-    private final CustomerRepository customers;
-    private final UserRepository users;
+    private final CustomerRepository customerRepository;
+    private final UserRepository userRepository;
 
-    public CustomerServiceImpl(CustomerRepository customers,
-                               UserRepository users) {
-        this.customers = customers;
-        this.users = users;
+    public CustomerServiceImpl(CustomerRepository customerRepository,
+                               UserRepository userRepository) {
+        this.customerRepository = customerRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
-    public Customer register(Customer customer,
-                             String username, String password) {
-
-        if (users.findByUsername(username).isPresent()) {
+    public Customer register(Customer customer, String username, String password) {
+        if (userRepository.findByUsername(username).isPresent()) {
             throw new IllegalArgumentException("Username already exists.");
         }
 
@@ -99,14 +97,14 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public Customer findById(long id) {
-        return customers.findById(id)
+        return customerRepository.findById(id)
                 .orElseThrow(() ->
                         new CustomerNotFoundException("Customer not found."));
     }
 
     @Override
     public Customer findByUserId(long userId) {
-        return customers.findByUserId(userId)
+        return customerRepository.findByUserId(userId)
                 .orElseThrow(() ->
                         new CustomerNotFoundException(
                                 "Customer profile not found."));
@@ -114,26 +112,23 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public List<Customer> findAll() {
-        return customers.findAll();
+        return customerRepository.findAll();
     }
 
     @Override
     public void update(Customer customer) {
-        customers.update(customer);
+        customerRepository.update(customer);
     }
 
     @Override
-    public void updateAccount(long userId, String username,
-                              String password) {
-
-        User user = users.findById(userId)
+    public void updateAccount(long userId, String username, String password) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found."));
 
-        users.findByUsername(username).ifPresent(existing -> {
+        userRepository.findByUsername(username).ifPresent(existing -> {
             if (existing.getId() != userId) {
-                throw new IllegalArgumentException(
-                        "Username already in use.");
+                throw new IllegalArgumentException("Username already in use.");
             }
         });
 
@@ -144,16 +139,14 @@ public class CustomerServiceImpl implements CustomerService {
 
         user.setUsername(username);
         user.setPasswordHash(PasswordUtil.hash(password));
-        users.update(user);
+        userRepository.update(user);
     }
 
     @Override
     public void delete(long id) {
-
         Customer customer = findById(id);
 
-        try (Connection connection =
-                     DatabaseConnection.getConnection()) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
 
             connection.setAutoCommit(false);
 
@@ -201,8 +194,7 @@ public class CustomerServiceImpl implements CustomerService {
             }
 
         } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Could not delete customer account.", e);
+            throw new IllegalStateException("Could not delete customer account.", e);
         }
     }
 }

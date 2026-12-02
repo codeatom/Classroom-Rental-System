@@ -9,30 +9,29 @@ import java.util.Set;
 
 public class ClassroomServiceImpl implements ClassroomService {
 
-    private final ClassroomRepository repository;
+    private final ClassroomRepository classroomRepository;
 
-    public ClassroomServiceImpl(ClassroomRepository repository) {
-        this.repository = repository;
+    public ClassroomServiceImpl(ClassroomRepository classroomRepository) {
+        this.classroomRepository = classroomRepository;
     }
 
     @Override
     public Classroom create(Classroom classroom) {
         validate(classroom);
         classroom.setActive(true);
-        return repository.save(classroom);
+        return classroomRepository.save(classroom);
     }
 
     @Override
     public Classroom findById(long id) {
-        return repository.findById(id)
+        return classroomRepository.findById(id)
                 .orElseThrow(() ->
-                        new ClassroomNotFoundException(
-                                "Classroom not found."));
+                        new ClassroomNotFoundException("Classroom not found."));
     }
 
     @Override
     public List<Classroom> findAll() {
-        return repository.findAll().stream()
+        return classroomRepository.findAll().stream()
                 .filter(Classroom::isActive)
                 .sorted(java.util.Comparator.comparing(
                         Classroom::getName))
@@ -61,13 +60,13 @@ public class ClassroomServiceImpl implements ClassroomService {
     public void update(Classroom classroom) {
         findById(classroom.getId());
         validate(classroom);
-        repository.update(classroom);
+        classroomRepository.update(classroom);
     }
 
     @Override
     public void delete(long id) {
         findById(id);
-        repository.delete(id);
+        classroomRepository.delete(id);
     }
 
     private void validate(Classroom room) {
@@ -76,8 +75,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         }
 
         if (room.getCapacity() <= 0) {
-            throw new IllegalArgumentException(
-                    "Capacity must be greater than zero.");
+            throw new IllegalArgumentException("Capacity must be greater than zero.");
         }
 
         if (room.getEquipment() == null) {

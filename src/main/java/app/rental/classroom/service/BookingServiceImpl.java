@@ -11,22 +11,22 @@ import java.util.List;
 
 public class BookingServiceImpl implements BookingService {
 
-    private final BookingRepository bookings;
-    private final ClassroomService classrooms;
-    private final CustomerService customers;
+    private final BookingRepository bookingRepository;
+    private final ClassroomService classroomService;
+    private final CustomerService customerService;
 
-    public BookingServiceImpl(BookingRepository bookings,
-                              ClassroomService classrooms,
-                              CustomerService customers) {
-        this.bookings = bookings;
-        this.classrooms = classrooms;
-        this.customers = customers;
+    public BookingServiceImpl(BookingRepository bookingRepository,
+                              ClassroomService classroomService,
+                              CustomerService customerService) {
+        this.bookingRepository = bookingRepository;
+        this.classroomService = classroomService;
+        this.customerService = customerService;
     }
 
     @Override
     public Booking create(Booking booking) {
         validate(booking, 0);
-        return bookings.save(booking);
+        return bookingRepository.save(booking);
     }
 
     private void validate(Booking booking, long excludedId) {
@@ -36,28 +36,25 @@ public class BookingServiceImpl implements BookingService {
         }
 
         if (!booking.getStartTime().isBefore(booking.getEndTime())) {
-            throw new InvalidBookingException(
-                    "End time must be after start time.");
+            throw new InvalidBookingException("End time must be after start time.");
         }
 
         if (!booking.getStartTime().isAfter(LocalDateTime.now())) {
-            throw new InvalidBookingException(
-                    "Bookings must be in the future.");
+            throw new InvalidBookingException("Bookings must be in the future.");
         }
 
         // Check the requested classroom exists and is active.
-        Classroom room = classrooms.findById(booking.getClassroomId());
+        Classroom room = classroomService.findById(booking.getClassroomId());
 
         if (!room.isActive()) {
-            throw new InvalidBookingException(
-                    "Classroom is not available for rental.");
+            throw new InvalidBookingException("Classroom is not available for rental.");
         }
 
-        customers.findById(booking.getCustomerId());
+        customerService.findById(booking.getCustomerId());
 
         // SQL overlap rule:
         // Existing start < requested end AND existing end > requested start.
-        if (bookings.hasConflict(
+        if (bookingRepository.hasConflict(
                 booking.getClassroomId(),
                 booking.getStartTime(),
                 booking.getEndTime(),
@@ -69,35 +66,35 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public Booking findById(long id) {
-        return bookings.findById(id)
+        return bookingRepository.findById(id)
                 .orElseThrow(() ->
                         new InvalidBookingException("Booking not found."));
     }
 
     @Override
     public List<Booking> findAll() {
-        return bookings.findAll().stream()
+        return bookingRepository.findAll().stream()
                 .sorted(Comparator.comparing(Booking::getStartTime))
                 .toList();
     }
 
     @Override
     public List<Booking> findByCustomer(long customerId) {
-        return bookings.findByCustomer(customerId).stream()
+        return bookingRepository.findByCustomer(customerId).stream()
                 .sorted(Comparator.comparing(Booking::getStartTime))
                 .toList();
     }
 
     @Override
     public List<Booking> findByClassroom(long classroomId) {
-        return bookings.findByClassroom(classroomId).stream()
+        return bookingRepository.findByClassroom(classroomId).stream()
                 .sorted(Comparator.comparing(Booking::getStartTime))
                 .toList();
     }
 
     @Override
     public List<Booking> findUpcoming() {
-        return bookings.findUpcoming().stream()
+        return bookingRepository.findUpcoming().stream()
                 .sorted(Comparator.comparing(Booking::getStartTime))
                 .toList();
     }
@@ -118,7 +115,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         booking.setComments(comment);
-        bookings.update(booking);
+        bookingRepository.update(booking);
     }
 
     @Override
@@ -130,7 +127,7 @@ public class BookingServiceImpl implements BookingService {
                     "You cannot cancel another customer's booking.");
         }
 
-        bookings.cancel(bookingId);
+        bookingRepository.cancel(bookingId);
     }
 
     @Override
@@ -142,13 +139,13 @@ public class BookingServiceImpl implements BookingService {
 
         validate(booking, booking.getId());
 
-        bookings.update(booking);
+        bookingRepository.update(booking);
     }
 
     @Override
     public void cancelByAdmin(long bookingId) {
         findById(bookingId);
-        bookings.cancel(bookingId);
+        bookingRepository.cancel(bookingId);
     }
 
     @Override
@@ -156,7 +153,7 @@ public class BookingServiceImpl implements BookingService {
         // Cancel active bookings rather than destroying booking history.
         findByCustomer(customerId).stream()
                 .filter(b -> b.getStatus() == BookingStatus.CONFIRMED)
-                .forEach(b -> bookings.cancel(b.getId()));
+                .forEach(b -> bookingRepository.cancel(b.getId()));
     }
 
     @Override
@@ -174,10 +171,9 @@ public class BookingServiceImpl implements BookingService {
                     "Invalid booking date or time.");
         }
 
-        return classrooms.search(
-                        capacity, equipment, requireAccessible)
+        return classroomService.search(capacity, equipment, requireAccessible)
                 .stream()
-                .filter(room -> !bookings.hasConflict(
+                .filter(room -> !bookingRepository.hasConflict(
                         room.getId(), start, end, 0))
                 .sorted(Comparator
                         .comparingInt(Classroom::getCapacity)
